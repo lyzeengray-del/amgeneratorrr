@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">AM GENERATOR</string>
+    <string name="developer_brand">BY LVNG</string>
+    <string name="hero_title_line_1">Your Account,</string>
+    <string name="hero_title_line_2">Simplified.</string>
+    <string name="hero_description">Kelola dan verifikasi akun Alight Motion\ndengan mudah dan aman.</string>
+    <string name="input_card_title">Masukkan Gmail Anda</string>
+    <string name="input_card_description">Untuk melanjutkan ke proses verifikasi\nakun Alight Motion.</string>
+    <string name="email_placeholder">name@gmail.com</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_verifying">Memverifikasi…</string>
+    <string name="status_card_title">Status Verifikasi</string>
+    <string name="footer_tagline">Aman • Cepat • Terpercaya</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_account">Account</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="logout_action">Keluar dari Akun</string>
+    <string name="app_version_value">1.0.0 (Build 1)</string>
+</resources>

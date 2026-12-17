@@ -1,0 +1,6 @@
+{
+  "name": "AM GENERATOR",
+  "description": "AM GENERATOR by LVNG — Pengelolaan akun dan verifikasi status keanggotaan Alight Motion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

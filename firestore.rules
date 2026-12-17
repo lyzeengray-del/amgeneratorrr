@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.verifiedEmail is string &&
+             data.verifiedEmail.size() >= 3 &&
+             data.verifiedEmail.size() <= 254 &&
+             data.authStatus is string &&
+             data.authStatus.size() >= 1 &&
+             data.authStatus.size() <= 64 &&
+             data.membershipStatus is string &&
+             data.membershipStatus.size() >= 1 &&
+             data.membershipStatus.size() <= 64 &&
+             data.registeredAt is timestamp &&
+             data.registeredAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidHistoryEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.maskedEmail is string &&
+             data.maskedEmail.size() >= 3 &&
+             data.maskedEmail.size() <= 254 &&
+             data.verificationStatus is string &&
+             data.verificationStatus in [
+               'BELUM_DIPROSES',
+               'MENUNGGU_VERIFIKASI',
+               'MEMVERIFIKASI_AKUN',
+               'BERHASIL_DIVERIFIKASI',
+               'GAGAL_VERIFIKASI'
+             ] &&
+             data.membershipStatus is string &&
+             data.membershipStatus.size() >= 1 &&
+             data.membershipStatus.size() <= 64 &&
+             data.statusMessage is string &&
+             data.statusMessage.size() >= 1 &&
+             data.statusMessage.size() <= 300 &&
+             data.checkedAt is timestamp &&
+             data.checkedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'verifiedEmail',
+                         'authStatus',
+                         'membershipStatus',
+                         'registeredAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'verifiedEmail',
+                         'authStatus',
+                         'membershipStatus',
+                         'registeredAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidUserAccount(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().registeredAt == existing().registeredAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'verifiedEmail',
+                         'authStatus',
+                         'membershipStatus',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /verification_history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId',
+                           'maskedEmail',
+                           'verificationStatus',
+                           'membershipStatus',
+                           'statusMessage',
+                           'checkedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId',
+                           'maskedEmail',
+                           'verificationStatus',
+                           'membershipStatus',
+                           'statusMessage',
+                           'checkedAt'
+                         ]) &&
+                         isValidHistoryEntry(incoming(), userId);
+
+        // Append-only audit log: prevent tampering after creation
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+    }
+  }
+}
